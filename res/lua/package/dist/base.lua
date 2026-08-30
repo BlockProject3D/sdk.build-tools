@@ -55,7 +55,7 @@ function BaseDist.addExtUsr(ctx, artifacts)
     local extPath = BaseDist.getExtPath(ctx)
     local usrExtPath = extPath:join("usr")
     local include = usrExtPath:join("include")
-    local config = usrExtPath:join("etc")
+    local config = extPath:join("etc")
     local res = usrExtPath:join("share")
     if bp3d.files.exists(include) then
         artifacts:addFolder("header", include, "")
