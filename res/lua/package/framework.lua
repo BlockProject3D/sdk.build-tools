@@ -40,6 +40,9 @@ Framework.argTypes = {
     umbrella = { type = "string", optional = true }
 }
 
+--TODO: include an includes string variable, optional, which specifies an include filter
+--      + include a boolean variable to enable dynamic renaming of include folder/include paths
+
 function Framework:buildTarget(ctx)
     local files = baseBuild(ctx)
     print("Adding version information...")

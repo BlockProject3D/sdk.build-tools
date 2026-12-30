@@ -38,6 +38,8 @@ Library.argTypes = {
     name = { type = "string" }
 }
 
+--TODO: include an includes string variable, optional, which specifies an include filter
+
 function Library:buildTarget(ctx)
     local files = baseBuild(ctx)
     if bp3d.util.string.contains(ctx.target, "apple") then
