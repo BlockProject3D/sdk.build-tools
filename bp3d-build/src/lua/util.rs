@@ -36,7 +36,7 @@ pub fn convert_package<'a>(vm: &'a Vm, package: &dyn Package) -> Result<Table<'a
     res.set(c"name", package.get_primary_name())?;
     res.set(c"version", package.get_primary_version())?;
     if package.get_components() > 0 {
-        let mut components = Table::with_capacity(vm, 0, package.get_components());
+        let mut components = Table::with_capacity(vm, package.get_components(), 0);
         for i in 0..package.get_components() {
             let mut component = Table::with_capacity(vm, 0, 3);
             let c = package.get_component(i);
@@ -44,7 +44,8 @@ pub fn convert_package<'a>(vm: &'a Vm, package: &dyn Package) -> Result<Table<'a
             component.set("version", c.get_version())?;
             component.set("description", c.get_description())?;
             component.set("public", c.is_public())?;
-            components.set(c.get_short_name(), component)?;
+            component.set("shortName", c.get_short_name())?;
+            components.push(component)?;
         }
         res.set("components", components)?;
     }

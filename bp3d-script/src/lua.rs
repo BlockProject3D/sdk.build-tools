@@ -85,7 +85,6 @@ fn create_context<'a>(
 impl Script for Lua {
     type Error = Error;
 
-    #[allow(dependency_on_unit_never_type_fallback)]
     fn new(context: &Context, name: &str, args: &[&str]) -> Result<Self, Self::Error> {
         let mut vm = Vm::new(context.path).map_err(Error::Lua)?;
         let path = vm.find(&format!("script/{}.lua", name));
@@ -106,7 +105,8 @@ impl Script for Lua {
         vm.with_class(|vm, class| {
             let f: Function = class.get(c"init2")?;
             let ctx = create_context(vm, context)?;
-            dump_backtrace(f.call((class.clone(), ctx)))
+            //FIXME: Find a better API
+            dump_backtrace(f.call::<()>((class.clone(), ctx)))
         })
         .map_err(Error::Lua)?;
         Ok(Lua { vm })

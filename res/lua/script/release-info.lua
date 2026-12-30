@@ -31,7 +31,7 @@ local Script = require "bp3d.script"
 
 local ReleaseInfo = Class(Script)
 
-function ReleaseInfo:canRelease(dirName, component)
+function ReleaseInfo:canRelease(component)
     return component.public
 end
 
@@ -39,17 +39,17 @@ function ReleaseInfo:getParameters()
     local package = self.context.package
     local components = package.components
     if components == nil then
-        components = { [package.name] = { name = package.name, version = package.version, public = true } }
+        components = { { shortName = package.name, name = package.name, version = package.version, public = true } }
     end
     local tag = ""
     local name = nil
     local version = nil
     local packageNameIsPartOfComponents = false
     local compList = "## Components:\n\n"
-    for k, v in pairs(components) do
+    for _, v in ipairs(components) do
         if v.name == package.name then packageNameIsPartOfComponents = true end
-        if self:canRelease(k, v) then
-            tag = tag .. k .. "-" .. v.version .. "+"
+        if self:canRelease(v) then
+            tag = tag .. v.shortName .. "-" .. v.version .. "+"
             name = v.name
             version = v.version
             compList = compList .. "    - " .. v.name .. " (" .. v.version .. ") [new]\n"
