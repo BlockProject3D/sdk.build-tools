@@ -111,7 +111,6 @@ impl Vm {
         &self.vm
     }
 
-    #[allow(dependency_on_unit_never_type_fallback)]
     pub fn new(path: &Path) -> Result<Vm> {
         let provider = Shared::new(Provider::new());
         let mut search_paths = Vec::new();
@@ -158,7 +157,8 @@ impl Vm {
         FilesLib.register(&vm)?;
         ObjArtifact.register(&vm)?;
         ObjList.register(&vm)?;
-        vm.run_code(c"require = bp3d.lua.require")?;
+        //FIXME: Find a better API
+        vm.run_code::<()>(c"require = bp3d.lua.require")?;
         Ok(Vm {
             vm,
             provider,
