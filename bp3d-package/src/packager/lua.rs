@@ -1,4 +1,4 @@
-// Copyright (c) 2026, BlockProject 3D
+// Copyright (c) 2027, BlockProject 3D
 //
 // All rights reserved.
 //
@@ -88,8 +88,7 @@ impl<'a> Packager<'a> for Lua<'a> {
         vm.with_class(|vm, class| {
             let f: Function = class.get(c"init2")?;
             let ctx = create_context(vm, context)?;
-            //FIXME: Find a better API
-            dump_backtrace(f.call::<()>((class.clone(), ctx)))
+            dump_backtrace(f.call((class.clone(), ctx)))
         }).map_err(Error::Lua)?;
         Ok(Lua {
             context,
