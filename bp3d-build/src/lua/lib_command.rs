@@ -135,6 +135,8 @@ fn spawn_command_sync(vm: &Vm, mut cmd: Command, event_thread: Thread) -> std::i
             }
         });
         let status = running.wait()?;
+        drop(cmd);
+        drop(running);
         th.join().unwrap();
         Ok((status.success(), status.code()))
     });
