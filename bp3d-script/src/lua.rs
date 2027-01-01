@@ -1,4 +1,4 @@
-// Copyright (c) 2026, BlockProject 3D
+// Copyright (c) 2027, BlockProject 3D
 //
 // All rights reserved.
 //
@@ -105,8 +105,7 @@ impl Script for Lua {
         vm.with_class(|vm, class| {
             let f: Function = class.get(c"init2")?;
             let ctx = create_context(vm, context)?;
-            //FIXME: Find a better API
-            dump_backtrace(f.call::<()>((class.clone(), ctx)))
+            dump_backtrace(f.call((class.clone(), ctx)))
         })
         .map_err(Error::Lua)?;
         Ok(Lua { vm })
@@ -116,7 +115,7 @@ impl Script for Lua {
         self.vm
             .with_class(|_, class| {
                 let f: Function = class.get(c"needsConfigure")?;
-                dump_backtrace(f.call(class.clone()))
+                dump_backtrace(f.eval(class.clone()))
             })
             .map_err(Error::Lua)
     }
@@ -125,7 +124,7 @@ impl Script for Lua {
         self.vm
             .with_class(|_, class| {
                 let f: Function = class.get(c"needsBuild")?;
-                dump_backtrace(f.call(class.clone()))
+                dump_backtrace(f.eval(class.clone()))
             })
             .map_err(Error::Lua)
     }
@@ -135,7 +134,7 @@ impl Script for Lua {
             .vm
             .with_class(|_, class| {
                 let f: Function = class.get(c"run")?;
-                dump_backtrace(f.call(class.clone()))
+                dump_backtrace(f.eval(class.clone()))
             })
             .map_err(Error::Lua)?;
         Ok(val.unwrap_or_default())

@@ -1,4 +1,4 @@
-// Copyright (c) 2026, BlockProject 3D
+// Copyright (c) 2027, BlockProject 3D
 //
 // All rights reserved.
 //
@@ -91,7 +91,7 @@ impl Source for SourcePath {
         let path = self.0.join(path);
         let path = path.ensure_extension("lua");
         debug!("Injecting lua file at path: {:?}", &path);
-        dump_backtrace(vm.run(Script::from_path(path).map_err(|e| Error::Loader(e.to_string()))?))
+        dump_backtrace(vm.eval(Script::from_path(path).map_err(|e| Error::Loader(e.to_string()))?))
     }
 }
 
@@ -157,8 +157,7 @@ impl Vm {
         FilesLib.register(&vm)?;
         ObjArtifact.register(&vm)?;
         ObjList.register(&vm)?;
-        //FIXME: Find a better API
-        vm.run_code::<()>(c"require = bp3d.lua.require")?;
+        vm.run(c"require = bp3d.lua.require")?;
         Ok(Vm {
             vm,
             provider,
@@ -213,7 +212,7 @@ impl Vm {
             }
             ctx.set(c"features", features2)?;
         }
-        dump_backtrace(f.call((class, ctx, arg)))
+        dump_backtrace(f.eval((class, ctx, arg)))
     }
 
     fn _call2<'a, A: IntoLua, R: FromLua<'a>>(
@@ -239,7 +238,7 @@ impl Vm {
             }
             ctx.set(c"features", features2)?;
         }
-        dump_backtrace(f.call((class, ctx, arg)))
+        dump_backtrace(f.eval((class, ctx, arg)))
     }
 
     pub fn call_userdata<R: 'static + UserDataImmutable + Clone>(
@@ -302,7 +301,7 @@ impl Vm {
         assert!(self.main_class.is_none());
         self.vm.scope(|vm| {
             let cl: Table =
-                vm.run(Script::from_path(script_path).map_err(|e| Error::Loader(e.to_string()))?)?;
+                vm.eval(Script::from_path(script_path).map_err(|e| Error::Loader(e.to_string()))?)?;
             self.main_class = Some(Key::new(cl));
             Ok(())
         })
