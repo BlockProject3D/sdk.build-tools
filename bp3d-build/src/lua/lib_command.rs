@@ -1,4 +1,4 @@
-// Copyright (c) 2026, BlockProject 3D
+// Copyright (c) 2027, BlockProject 3D
 //
 // All rights reserved.
 //
@@ -119,42 +119,74 @@ decl_lib_func! {
     }
 }
 
+fn spawn_command_sync(vm: &Vm, mut cmd: Command, event_thread: Thread) -> std::io::Result<(bool, Option<i32>)> {
+    let (reader, writer) = std::io::pipe()?;
+    let mut running = cmd.stdout(writer.try_clone()?).stderr(writer).spawn()?;
+    let event_thread = Mutex::new(unsafe { UnsafeLuaThread::wrap(LuaThread::create(event_thread)) });
+    let val = std::thread::scope(|scope| {
+        let th = scope.spawn(|| {
+            let event_thread = &event_thread;
+            let mut reader = BufReader::new(reader).lines();
+            while let Some(line) = reader.next() {
+                if let Ok(line) = line {
+                    let res = event_thread.lock().unwrap().as_thread().resume::<()>(("out", line));
+                    let _ = dump_backtrace(res);
+                }
+            }
+        });
+        let status = running.wait()?;
+        th.join().unwrap();
+        Ok((status.success(), status.code()))
+    });
+    event_thread.into_inner().unwrap().delete(vm);
+    val
+}
+
+fn spawn_command_unsync(vm: &Vm, mut cmd: Command, event_thread: Thread) -> std::io::Result<(bool, Option<i32>)> {
+    let mut running = cmd.stdout(Stdio::piped()).stderr(Stdio::piped()).spawn()?;
+    let out = running.stdout.take().unwrap();
+    let err = running.stderr.take().unwrap();
+    let event_thread = Mutex::new(unsafe { UnsafeLuaThread::wrap(LuaThread::create(event_thread)) });
+    let val = std::thread::scope(|scope| {
+        let th = scope.spawn(|| {
+            let event_thread = &event_thread;
+            let mut reader = BufReader::new(out).lines();
+            while let Some(line) = reader.next() {
+                if let Ok(line) = line {
+                    let res = event_thread.lock().unwrap().as_thread().resume::<()>(("out", line));
+                    let _ = dump_backtrace(res);
+                }
+            }
+        });
+        let th1 = scope.spawn(|| {
+            let event_thread = &event_thread;
+            let mut reader = BufReader::new(err).lines();
+            while let Some(line) = reader.next() {
+                if let Ok(line) = line {
+                    let res = event_thread.lock().unwrap().as_thread().resume::<()>(("err", line));
+                    let _ = dump_backtrace(res);
+                }
+            }
+        });
+        let status = running.wait()?;
+        th.join().unwrap();
+        th1.join().unwrap();
+        Ok((status.success(), status.code()))
+    });
+    event_thread.into_inner().unwrap().delete(vm);
+    val
+}
+
 decl_lib_func! {
     fn command_spawn(vm: &Vm, table: Table, event_thread: Thread) -> Result<(bool, Option<i32>), Error> {
         let info = CommandInfo::from_table(vm, &table).map_err(Error::Lua)?;
-        let mut cmd = info.into_command();
-        let mut running = cmd.stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().map_err(Error::Io)?;
-        let out = running.stdout.take().unwrap();
-        let err = running.stderr.take().unwrap();
-        let event_thread = Mutex::new(unsafe { UnsafeLuaThread::wrap(LuaThread::create(event_thread)) });
-        let val = std::thread::scope(|scope| {
-            let th = scope.spawn(|| {
-                let event_thread = &event_thread;
-                let mut reader = BufReader::new(out).lines();
-                while let Some(line) = reader.next() {
-                    if let Ok(line) = line {
-                        let res = event_thread.lock().unwrap().as_thread().resume::<()>(("out", line));
-                        let _ = dump_backtrace(res);
-                    }
-                }
-            });
-            let th1 = scope.spawn(|| {
-                let event_thread = &event_thread;
-                let mut reader = BufReader::new(err).lines();
-                while let Some(line) = reader.next() {
-                    if let Ok(line) = line {
-                        let res = event_thread.lock().unwrap().as_thread().resume::<()>(("err", line));
-                        let _ = dump_backtrace(res);
-                    }
-                }
-            });
-            let status = running.wait().map_err(Error::Io)?;
-            th.join().unwrap();
-            th1.join().unwrap();
-            Ok((status.success(), status.code()))
-        });
-        event_thread.into_inner().unwrap().delete(vm);
-        val
+        let merge_out_err: bool = table.get("syncOutErr").map_err(Error::Lua)?;
+        let cmd = info.into_command();
+        if merge_out_err {
+            spawn_command_sync(vm, cmd, event_thread).map_err(Error::Io)
+        } else {
+            spawn_command_unsync(vm, cmd, event_thread).map_err(Error::Io)
+        }
     }
 }
 
