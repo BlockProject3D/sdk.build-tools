@@ -182,9 +182,9 @@ fn spawn_command_unsync(vm: &Vm, mut cmd: Command, event_thread: Thread) -> std:
 decl_lib_func! {
     fn command_spawn(vm: &Vm, table: Table, event_thread: Thread) -> Result<(bool, Option<i32>), Error> {
         let info = CommandInfo::from_table(vm, &table).map_err(Error::Lua)?;
-        let merge_out_err: bool = table.get("syncOutErr").map_err(Error::Lua)?;
+        let merge_out_err: Option<bool> = table.get("syncOutErr").map_err(Error::Lua)?;
         let cmd = info.into_command();
-        if merge_out_err {
+        if merge_out_err.unwrap_or(false) {
             spawn_command_sync(vm, cmd, event_thread).map_err(Error::Io)
         } else {
             spawn_command_unsync(vm, cmd, event_thread).map_err(Error::Io)
